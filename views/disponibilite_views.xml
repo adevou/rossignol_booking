@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Liste des Disponibilités -->
+    <record id="view_rossignol_disponibilite_tree" model="ir.ui.view">
+        <field name="name">rossignol.disponibilite.tree</field>
+        <field name="model">rossignol.disponibilite</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="salle_id"/>
+                <field name="jour_semaine"/>
+                <field name="heure_ouverture" widget="float_time"/>
+                <field name="heure_fermeture" widget="float_time"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Action Disponibilités -->
+    <record id="action_rossignol_disponibilite" model="ir.actions.act_window">
+        <field name="name">Disponibilités</field>
+        <field name="res_model">rossignol.disponibilite</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <!-- Vue Liste des Fermetures -->
+    <record id="view_rossignol_fermeture_tree" model="ir.ui.view">
+        <field name="name">rossignol.fermeture.tree</field>
+        <field name="model">rossignol.fermeture</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="name"/>
+                <field name="salle_id"/>
+                <field name="date_debut"/>
+                <field name="date_fin"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire des Fermetures -->
+    <record id="view_rossignol_fermeture_form" model="ir.ui.view">
+        <field name="name">rossignol.fermeture.form</field>
+        <field name="model">rossignol.fermeture</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="salle_id" placeholder="Laisser vide pour fermeture générale"/>
+                        </group>
+                        <group>
+                            <field name="date_debut"/>
+                            <field name="date_fin"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action Fermetures -->
+    <record id="action_rossignol_fermeture" model="ir.actions.act_window">
+        <field name="name">Fermetures exceptionnelles</field>
+        <field name="res_model">rossignol.fermeture</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Planifier une fermeture exceptionnelle
+            </p>
+            <p>
+                Bloquez des créneaux pour maintenance ou événements privés.
+            </p>
+        </field>
+    </record>
+</odoo>

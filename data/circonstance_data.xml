@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Circonstances de réservation -->
+        <record id="circonstance_anniversaire" model="rossignol.circonstance">
+            <field name="name">Anniversaire</field>
+            <field name="icon">fa-birthday-cake</field>
+            <field name="description">Célébrez votre anniversaire en musique avec vos proches</field>
+            <field name="sequence">1</field>
+        </record>
+
+        <record id="circonstance_afterwork" model="rossignol.circonstance">
+            <field name="name">Afterwork</field>
+            <field name="icon">fa-glass</field>
+            <field name="description">Détendez-vous après le travail avec vos collègues</field>
+            <field name="sequence">2</field>
+        </record>
+
+        <record id="circonstance_team_building" model="rossignol.circonstance">
+            <field name="name">Team Building</field>
+            <field name="icon">fa-users</field>
+            <field name="description">Renforcez la cohésion de votre équipe</field>
+            <field name="sequence">3</field>
+        </record>
+
+        <record id="circonstance_date" model="rossignol.circonstance">
+            <field name="name">Date</field>
+            <field name="icon">fa-heart</field>
+            <field name="description">Une soirée romantique en duo</field>
+            <field name="sequence">4</field>
+        </record>
+
+        <record id="circonstance_evjf" model="rossignol.circonstance">
+            <field name="name">EVJF</field>
+            <field name="icon">fa-female</field>
+            <field name="description">Enterrement de vie de jeune fille</field>
+            <field name="sequence">5</field>
+        </record>
+
+        <record id="circonstance_evjg" model="rossignol.circonstance">
+            <field name="name">EVJG</field>
+            <field name="icon">fa-male</field>
+            <field name="description">Enterrement de vie de jeune garçon</field>
+            <field name="sequence">6</field>
+        </record>
+
+        <record id="circonstance_autre" model="rossignol.circonstance">
+            <field name="name">Autre</field>
+            <field name="icon">fa-star</field>
+            <field name="description">Autre occasion à célébrer</field>
+            <field name="sequence">100</field>
+        </record>
+    </data>
+</odoo>

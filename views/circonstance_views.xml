@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Liste des Circonstances -->
+    <record id="view_rossignol_circonstance_tree" model="ir.ui.view">
+        <field name="name">rossignol.circonstance.tree</field>
+        <field name="model">rossignol.circonstance</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="icon"/>
+                <field name="description"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire des Circonstances -->
+    <record id="view_rossignol_circonstance_form" model="ir.ui.view">
+        <field name="name">rossignol.circonstance.form</field>
+        <field name="model">rossignol.circonstance</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="icon" placeholder="fa-birthday-cake"/>
+                        <field name="sequence"/>
+                        <field name="active"/>
+                    </group>
+                    <group string="Description">
+                        <field name="description" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_rossignol_circonstance" model="ir.actions.act_window">
+        <field name="name">Circonstances</field>
+        <field name="res_model">rossignol.circonstance</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créer une circonstance de réservation
+            </p>
+            <p>
+                Définissez les occasions pour lesquelles les clients peuvent réserver (anniversaire, afterwork, etc.)
+            </p>
+        </field>
+    </record>
+</odoo>

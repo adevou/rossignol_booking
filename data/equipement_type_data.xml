@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Types d'équipements -->
+        <record id="equipement_type_micro" model="rossignol.equipement.type">
+            <field name="name">Micro</field>
+            <field name="icon">fa-microphone</field>
+        </record>
+
+        <record id="equipement_type_tv" model="rossignol.equipement.type">
+            <field name="name">TV</field>
+            <field name="icon">fa-television</field>
+        </record>
+
+        <record id="equipement_type_tablette" model="rossignol.equipement.type">
+            <field name="name">Tablette</field>
+            <field name="icon">fa-tablet</field>
+        </record>
+
+        <record id="equipement_type_clim" model="rossignol.equipement.type">
+            <field name="name">Climatiseur</field>
+            <field name="icon">fa-snowflake-o</field>
+        </record>
+
+        <record id="equipement_type_canape" model="rossignol.equipement.type">
+            <field name="name">Canapé</field>
+            <field name="icon">fa-couch</field>
+        </record>
+
+        <record id="equipement_type_table" model="rossignol.equipement.type">
+            <field name="name">Table</field>
+            <field name="icon">fa-square</field>
+        </record>
+    </data>
+</odoo>

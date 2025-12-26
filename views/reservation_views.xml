@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Liste des Réservations -->
+    <record id="view_rossignol_reservation_tree" model="ir.ui.view">
+        <field name="name">rossignol.reservation.tree</field>
+        <field name="model">rossignol.reservation</field>
+        <field name="arch" type="xml">
+            <tree decoration-success="state == 'confirmed'" decoration-warning="state == 'pending'" decoration-muted="state == 'cancelled'" decoration-info="state == 'done'">
+                <field name="reference"/>
+                <field name="salle_id"/>
+                <field name="client_nom"/>
+                <field name="client_telephone"/>
+                <field name="date_debut"/>
+                <field name="date_fin"/>
+                <field name="nb_personnes"/>
+                <field name="duree" widget="float_time"/>
+                <field name="montant_total" widget="monetary"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirmed'" decoration-warning="state == 'pending'" decoration-danger="state == 'cancelled'" decoration-info="state == 'done'"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire des Réservations -->
+    <record id="view_rossignol_reservation_form" model="ir.ui.view">
+        <field name="name">rossignol.reservation.form</field>
+        <field name="model">rossignol.reservation</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" string="Confirmer" type="object" class="btn-primary" attrs="{'invisible': [('state', 'not in', ['draft', 'pending'])]}"/>
+                    <button name="action_done" string="Terminer" type="object" class="btn-success" attrs="{'invisible': [('state', '!=', 'confirmed')]}"/>
+                    <button name="action_cancel" string="Annuler" type="object" class="btn-danger" attrs="{'invisible': [('state', 'in', ['done', 'cancelled'])]}"/>
+                    <button name="action_reset_draft" string="Remettre en brouillon" type="object" attrs="{'invisible': [('state', 'in', ['done', 'cancelled'])]}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,pending,confirmed,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="reference" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Réservation">
+                            <field name="salle_id"/>
+                            <field name="date_debut"/>
+                            <field name="date_fin"/>
+                            <field name="nb_personnes"/>
+                            <field name="circonstance_id"/>
+                        </group>
+                        <group string="Client">
+                            <field name="client_id"/>
+                            <field name="client_telephone" readonly="1"/>
+                            <field name="client_email" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Détails">
+                            <field name="duree" widget="float_time"/>
+                            <field name="montant_total" widget="monetary"/>
+                        </group>
+                        <group string="Dates">
+                            <field name="date_creation" readonly="1"/>
+                            <field name="date_confirmation" readonly="1"/>
+                            <field name="date_annulation" readonly="1" attrs="{'invisible': [('state', '!=', 'cancelled')]}"/>
+                        </group>
+                    </group>
+                    <group string="Demande particulière" attrs="{'invisible': [('demande_particuliere', '=', False)]}">
+                        <field name="demande_particuliere" nolabel="1"/>
+                    </group>
+                    <group string="Motif d'annulation" attrs="{'invisible': [('state', '!=', 'cancelled')]}">
+                        <field name="motif_annulation" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue Calendrier -->
+    <record id="view_rossignol_reservation_calendar" model="ir.ui.view">
+        <field name="name">rossignol.reservation.calendar</field>
+        <field name="model">rossignol.reservation</field>
+        <field name="arch" type="xml">
+            <calendar string="Réservations" date_start="date_debut" date_stop="date_fin" color="salle_id" mode="week" quick_add="False">
+                <field name="client_nom"/>
+                <field name="salle_id"/>
+                <field name="nb_personnes"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Vue Pivot -->
+    <record id="view_rossignol_reservation_pivot" model="ir.ui.view">
+        <field name="name">rossignol.reservation.pivot</field>
+        <field name="model">rossignol.reservation</field>
+        <field name="arch" type="xml">
+            <pivot string="Statistiques Réservations">
+                <field name="salle_id" type="row"/>
+                <field name="date_debut" type="col" interval="month"/>
+                <field name="montant_total" type="measure"/>
+                <field name="duree" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Vue Graph -->
+    <record id="view_rossignol_reservation_graph" model="ir.ui.view">
+        <field name="name">rossignol.reservation.graph</field>
+        <field name="model">rossignol.reservation</field>
+        <field name="arch" type="xml">
+            <graph string="Revenus par Salle" type="bar">
+                <field name="salle_id"/>
+                <field name="montant_total" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Recherche -->
+    <record id="view_rossignol_reservation_search" model="ir.ui.view">
+        <field name="name">rossignol.reservation.search</field>
+        <field name="model">rossignol.reservation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="reference"/>
+                <field name="client_id"/>
+                <field name="salle_id"/>
+                <field name="client_nom"/>
+                <field name="client_telephone"/>
+                <separator/>
+                <filter string="Aujourd'hui" name="today" domain="[('date_debut', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0,0,0))), ('date_debut', '&lt;', datetime.datetime.combine(context_today() + relativedelta(days=1), datetime.time(0,0,0)))]"/>
+                <filter string="Cette semaine" name="this_week" domain="[('date_debut', '&gt;=', (context_today() - relativedelta(days=context_today().weekday())).strftime('%Y-%m-%d')), ('date_debut', '&lt;', (context_today() + relativedelta(days=7-context_today().weekday())).strftime('%Y-%m-%d'))]"/>
+                <filter string="Ce mois" name="this_month" domain="[('date_debut', '&gt;=', datetime.datetime.combine(context_today().replace(day=1), datetime.time(0,0,0)))]"/>
+                <separator/>
+                <filter string="Brouillon" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="En attente" name="pending" domain="[('state', '=', 'pending')]"/>
+                <filter string="Confirmées" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Terminées" name="done" domain="[('state', '=', 'done')]"/>
+                <filter string="Annulées" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <group expand="0" string="Grouper par">
+                    <filter string="Salle" name="group_salle" context="{'group_by': 'salle_id'}"/>
+                    <filter string="État" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Date" name="group_date" context="{'group_by': 'date_debut:day'}"/>
+                    <filter string="Mois" name="group_month" context="{'group_by': 'date_debut:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_rossignol_reservation" model="ir.actions.act_window">
+        <field name="name">Réservations</field>
+        <field name="res_model">rossignol.reservation</field>
+        <field name="view_mode">tree,calendar,form,pivot,graph</field>
+        <field name="context">{'search_default_pending': 1, 'search_default_confirmed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucune réservation pour le moment
+            </p>
+            <p>
+                Les réservations créées via l'API apparaîtront ici.
+            </p>
+        </field>
+    </record>
+
+    <!-- Action Réservations du jour -->
+    <record id="action_rossignol_reservation_today" model="ir.actions.act_window">
+        <field name="name">Réservations du jour</field>
+        <field name="res_model">rossignol.reservation</field>
+        <field name="view_mode">tree,calendar,form</field>
+        <field name="context">{'search_default_today': 1}</field>
+        <field name="domain">[('state', 'not in', ['cancelled'])]</field>
+    </record>
+</odoo>

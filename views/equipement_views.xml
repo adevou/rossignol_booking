@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Liste des Types d'Équipements -->
+    <record id="view_rossignol_equipement_type_tree" model="ir.ui.view">
+        <field name="name">rossignol.equipement.type.tree</field>
+        <field name="model">rossignol.equipement.type</field>
+        <field name="arch" type="xml">
+            <tree editable="bottom">
+                <field name="name"/>
+                <field name="icon"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire des Types d'Équipements -->
+    <record id="view_rossignol_equipement_type_form" model="ir.ui.view">
+        <field name="name">rossignol.equipement.type.form</field>
+        <field name="model">rossignol.equipement.type</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="icon" placeholder="fa-microphone"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action Types d'Équipements -->
+    <record id="action_rossignol_equipement_type" model="ir.actions.act_window">
+        <field name="name">Types d'Équipements</field>
+        <field name="res_model">rossignol.equipement.type</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créer un type d'équipement
+            </p>
+            <p>
+                Définissez les types d'équipements disponibles (microphones, TV, climatiseurs, etc.)
+            </p>
+        </field>
+    </record>
+
+    <!-- Vue Liste des Équipements -->
+    <record id="view_rossignol_equipement_tree" model="ir.ui.view">
+        <field name="name">rossignol.equipement.tree</field>
+        <field name="model">rossignol.equipement</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="salle_id"/>
+                <field name="type_id"/>
+                <field name="quantite"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Action Équipements -->
+    <record id="action_rossignol_equipement" model="ir.actions.act_window">
+        <field name="name">Équipements</field>
+        <field name="res_model">rossignol.equipement</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+</odoo>

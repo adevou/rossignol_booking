@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue Liste des Salles -->
+    <record id="view_rossignol_salle_tree" model="ir.ui.view">
+        <field name="name">rossignol.salle.tree</field>
+        <field name="model">rossignol.salle</field>
+        <field name="arch" type="xml">
+            <tree>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="capacite_min"/>
+                <field name="capacite_max"/>
+                <field name="tarif_horaire" widget="monetary"/>
+                <field name="equipement_summary"/>
+                <field name="reservation_count"/>
+                <field name="active" widget="boolean_toggle"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Vue Formulaire des Salles -->
+    <record id="view_rossignol_salle_form" model="ir.ui.view">
+        <field name="name">rossignol.salle.form</field>
+        <field name="model">rossignol.salle</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="%(action_rossignol_reservation)d" type="action"
+                                class="oe_stat_button" icon="fa-calendar"
+                                context="{'search_default_salle_id': active_id}">
+                            <field name="reservation_count" widget="statinfo" string="Réservations"/>
+                        </button>
+                    </div>
+                    <field name="image_principale" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Nom de la salle"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Capacité">
+                            <field name="capacite_min"/>
+                            <field name="capacite_max"/>
+                        </group>
+                        <group string="Tarification">
+                            <field name="tarif_horaire"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description" name="description">
+                            <field name="description" widget="html"/>
+                        </page>
+                        <page string="Équipements" name="equipements">
+                            <field name="equipement_ids">
+                                <tree editable="bottom">
+                                    <field name="type_id"/>
+                                    <field name="quantite"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Disponibilités" name="disponibilites">
+                            <field name="disponibilite_ids">
+                                <tree editable="bottom">
+                                    <field name="jour_semaine"/>
+                                    <field name="heure_ouverture" widget="float_time"/>
+                                    <field name="heure_fermeture" widget="float_time"/>
+                                    <field name="active" widget="boolean_toggle"/>
+                                </tree>
+                            </field>
+                        </page>
+                        <page string="Photos" name="photos">
+                            <field name="image_ids">
+                                <kanban>
+                                    <field name="id"/>
+                                    <field name="image"/>
+                                    <field name="description"/>
+                                    <templates>
+                                        <t t-name="kanban-box">
+                                            <div class="oe_kanban_global_click">
+                                                <div class="o_kanban_image">
+                                                    <img t-att-src="kanban_image('rossignol.salle.image', 'image', record.id.raw_value)" alt="Image"/>
+                                                </div>
+                                                <div class="oe_kanban_details">
+                                                    <field name="description"/>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                                <form>
+                                    <group>
+                                        <field name="image" widget="image"/>
+                                        <field name="description"/>
+                                        <field name="sequence"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue Kanban des Salles -->
+    <record id="view_rossignol_salle_kanban" model="ir.ui.view">
+        <field name="name">rossignol.salle.kanban</field>
+        <field name="model">rossignol.salle</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="id"/>
+                <field name="name"/>
+                <field name="image_principale"/>
+                <field name="capacite_min"/>
+                <field name="capacite_max"/>
+                <field name="tarif_horaire"/>
+                <field name="equipement_summary"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="o_kanban_image">
+                                <img t-att-src="kanban_image('rossignol.salle', 'image_principale', record.id.raw_value)" alt="Salle" class="o_image_64_contain"/>
+                            </div>
+                            <div class="oe_kanban_details">
+                                <strong class="o_kanban_record_title">
+                                    <field name="name"/>
+                                </strong>
+                                <div class="o_kanban_tags_section">
+                                    <span class="badge rounded-pill bg-primary">
+                                        <field name="capacite_min"/> - <field name="capacite_max"/> pers.
+                                    </span>
+                                </div>
+                                <div>
+                                    <strong><field name="tarif_horaire"/> FCFA/h</strong>
+                                </div>
+                                <div class="text-muted">
+                                    <field name="equipement_summary"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Recherche -->
+    <record id="view_rossignol_salle_search" model="ir.ui.view">
+        <field name="name">rossignol.salle.search</field>
+        <field name="model">rossignol.salle</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter string="Actives" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Inactives" name="inactive" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Grouper par">
+                    <filter string="État" name="group_active" context="{'group_by': 'active'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_rossignol_salle" model="ir.actions.act_window">
+        <field name="name">Salles</field>
+        <field name="res_model">rossignol.salle</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créer votre première salle de karaoké
+            </p>
+            <p>
+                Configurez les salles avec leur capacité, tarifs et équipements.
+            </p>
+        </field>
+    </record>
+</odoo>

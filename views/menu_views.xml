@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu Principal -->
+    <menuitem id="menu_rossignol_root"
+              name="Rossignol Booking"
+              sequence="100"
+              web_icon="rossignol_booking,static/description/icon.png"/>
+
+    <!-- Menu Réservations -->
+    <menuitem id="menu_rossignol_reservations"
+              name="Réservations"
+              parent="menu_rossignol_root"
+              sequence="10"/>
+
+    <menuitem id="menu_rossignol_reservation_all"
+              name="Toutes les réservations"
+              parent="menu_rossignol_reservations"
+              action="action_rossignol_reservation"
+              sequence="10"/>
+
+    <menuitem id="menu_rossignol_reservation_today"
+              name="Aujourd'hui"
+              parent="menu_rossignol_reservations"
+              action="action_rossignol_reservation_today"
+              sequence="20"/>
+
+    <!-- Menu Salles -->
+    <menuitem id="menu_rossignol_salles"
+              name="Salles"
+              parent="menu_rossignol_root"
+              action="action_rossignol_salle"
+              sequence="20"/>
+
+    <!-- Menu Clients -->
+    <menuitem id="menu_rossignol_clients"
+              name="Clients"
+              parent="menu_rossignol_root"
+              action="action_rossignol_client"
+              sequence="30"/>
+
+    <!-- Menu Configuration -->
+    <menuitem id="menu_rossignol_configuration"
+              name="Configuration"
+              parent="menu_rossignol_root"
+              sequence="100"/>
+
+    <menuitem id="menu_rossignol_circonstances"
+              name="Circonstances"
+              parent="menu_rossignol_configuration"
+              action="action_rossignol_circonstance"
+              sequence="10"/>
+
+    <menuitem id="menu_rossignol_equipement_types"
+              name="Types d'équipements"
+              parent="menu_rossignol_configuration"
+              action="action_rossignol_equipement_type"
+              sequence="20"/>
+
+    <menuitem id="menu_rossignol_disponibilites"
+              name="Disponibilités"
+              parent="menu_rossignol_configuration"
+              action="action_rossignol_disponibilite"
+              sequence="30"/>
+
+    <menuitem id="menu_rossignol_fermetures"
+              name="Fermetures exceptionnelles"
+              parent="menu_rossignol_configuration"
+              action="action_rossignol_fermeture"
+              sequence="40"/>
+</odoo>
