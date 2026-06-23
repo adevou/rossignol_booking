@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mise à jour des images (sans noupdate pour appliquer au upgrade) -->
+    <data>
+        <record id="salle_de_bain" model="rossignol.salle">
+            <field name="image_principale" type="base64" file="rossignol_booking/static/img/salles/salle_de_bain.jpg"/>
+        </record>
+        <record id="salle_piste" model="rossignol.salle">
+            <field name="image_principale" type="base64" file="rossignol_booking/static/img/salles/salle_piste.jpg"/>
+        </record>
+        <record id="salle_disco" model="rossignol.salle">
+            <field name="image_principale" type="base64" file="rossignol_booking/static/img/salles/salle_disco.jpg"/>
+        </record>
+
+        <record id="img_salle_de_bain" model="rossignol.salle.image">
+            <field name="salle_id" ref="salle_de_bain"/>
+            <field name="image" type="base64" file="rossignol_booking/static/img/salles/salle_de_bain.jpg"/>
+            <field name="description">Vue principale — Salle De Bain</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="img_salle_piste" model="rossignol.salle.image">
+            <field name="salle_id" ref="salle_piste"/>
+            <field name="image" type="base64" file="rossignol_booking/static/img/salles/salle_piste.jpg"/>
+            <field name="description">Vue principale — Salle Piste</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="img_salle_disco" model="rossignol.salle.image">
+            <field name="salle_id" ref="salle_disco"/>
+            <field name="image" type="base64" file="rossignol_booking/static/img/salles/salle_disco.jpg"/>
+            <field name="description">Vue principale — Salle Disco</field>
+            <field name="sequence">1</field>
+        </record>
+    </data>
+</odoo>

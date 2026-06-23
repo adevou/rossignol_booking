@@ -51,7 +51,39 @@ class Reservation(models.Model):
     def create(self, vals):
         if vals.get('reference', 'Nouveau') == 'Nouveau':
             vals['reference'] = self.env['ir.sequence'].next_by_code('rossignol.reservation') or 'Nouveau'
-        return super().create(vals)
+        reservations = super().create(vals)
+        for reservation in reservations:
+            if reservation.state != 'cancelled':
+                self.env['rossignol.creneaux.notifier'].notify_reservation(reservation, 'reserved')
+        return reservations
+
+    def write(self, vals):
+        tracked = {}
+        if 'state' in vals or 'date_debut' in vals or 'date_fin' in vals or 'salle_id' in vals:
+            for reservation in self:
+                tracked[reservation.id] = {
+                    'salle_id': reservation.salle_id.id,
+                    'date_debut': reservation.date_debut,
+                    'date_fin': reservation.date_fin,
+                    'state': reservation.state,
+                }
+
+        result = super().write(vals)
+
+        if tracked:
+            Notifier = self.env['rossignol.creneaux.notifier']
+            for reservation in self:
+                previous = tracked.get(reservation.id)
+                if not previous:
+                    continue
+
+                if vals.get('state') == 'cancelled' or reservation.state == 'cancelled':
+                    Notifier.notify_reservation(reservation, 'cancelled', previous=previous)
+                elif reservation.state != 'cancelled':
+                    action = 'confirmed' if vals.get('state') == 'confirmed' else 'updated'
+                    Notifier.notify_reservation(reservation, action, previous=previous)
+
+        return result
 
     @api.depends('date_debut', 'date_fin')
     def _compute_duree(self):
@@ -128,7 +160,7 @@ class Reservation(models.Model):
                 'state': 'confirmed',
                 'date_confirmation': fields.Datetime.now()
             })
-            # TODO: Envoyer notification au client
+            self.env['rossignol.seed.messages'].notify_reservation_confirmed(reservation)
         return True
 
     def action_cancel(self):
@@ -140,7 +172,7 @@ class Reservation(models.Model):
                 'state': 'cancelled',
                 'date_annulation': fields.Datetime.now()
             })
-            # TODO: Envoyer notification au client
+            self.env['rossignol.seed.messages'].notify_reservation_cancelled(reservation)
         return True
 
     def action_done(self):

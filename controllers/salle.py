@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
+import base64
 import json
 from datetime import datetime, timedelta
 from odoo import http
 from odoo.http import request
 from .main import success_response, error_response, handle_exceptions, jwt_required
+from odoo.addons.rossignol_booking.models.creneaux_hold import CreneauxHold, HOLD_TTL_SECONDS
 
 
 class SalleController(http.Controller):
@@ -32,6 +34,30 @@ class SalleController(http.Controller):
             return error_response('Salle non trouvée', 404)
 
         return success_response({'salle': salle.to_dict()})
+
+    @http.route('/api/v1/salles/<int:salle_id>/image', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
+    @handle_exceptions
+    def get_salle_image(self, salle_id):
+        """Image principale d'une salle (pour WhatsApp Baileys)."""
+        Salle = request.env['rossignol.salle'].sudo()
+        salle = Salle.browse(salle_id)
+
+        if not salle.exists() or not salle.active or not salle.image_principale:
+            return error_response('Image non trouvée', 404)
+
+        raw = salle.image_principale
+        if isinstance(raw, str):
+            image_bytes = base64.b64decode(raw)
+        else:
+            image_bytes = base64.b64decode(raw)
+
+        return request.make_response(
+            image_bytes,
+            headers=[
+                ('Content-Type', 'image/jpeg'),
+                ('Cache-Control', 'public, max-age=3600'),
+            ],
+        )
 
     @http.route('/api/v1/salles/<int:salle_id>/disponibilites', type='http', auth='none', methods=['GET'], csrf=False, cors='*')
     @handle_exceptions
@@ -83,19 +109,21 @@ class SalleController(http.Controller):
             except ValueError:
                 return error_response('Format de date invalide (YYYY-MM-DD)', 400)
 
-        if date_fin <= date_debut:
+        if date_fin < date_debut:
             return error_response('La date de fin doit être après la date de début', 400)
 
         if (date_fin - date_debut).days > 31:
             return error_response('La période ne peut pas dépasser 31 jours', 400)
 
-        # Récupérer les réservations existantes
+        # Récupérer les réservations qui chevauchent la période (y compris réservations à cheval)
+        period_start = datetime.combine(date_debut, datetime.min.time())
+        period_end = datetime.combine(date_fin, datetime.max.time())
         Reservation = request.env['rossignol.reservation'].sudo()
         reservations = Reservation.search([
             ('salle_id', '=', salle_id),
             ('state', 'not in', ['cancelled']),
-            ('date_debut', '>=', datetime.combine(date_debut, datetime.min.time())),
-            ('date_fin', '<=', datetime.combine(date_fin, datetime.max.time())),
+            ('date_debut', '<', period_end),
+            ('date_fin', '>', period_start),
         ])
 
         # Récupérer les fermetures exceptionnelles
@@ -127,6 +155,11 @@ class SalleController(http.Controller):
                 'motif': fermeture.name
             })
 
+        exclude_session_id = request.params.get('exclude_session_id')
+        creneaux_occupes.extend(
+            CreneauxHold.holds_as_creneaux(salle_id, exclude_session_id=exclude_session_id or None)
+        )
+
         # Récupérer les horaires d'ouverture
         disponibilites = {
             int(d.jour_semaine): {
@@ -136,6 +169,12 @@ class SalleController(http.Controller):
             for d in salle.disponibilite_ids.filtered(lambda d: d.active)
         }
 
+        derniere_maj = None
+        for record in list(reservations) + list(fermetures):
+            write_date = record.write_date
+            if write_date and (derniere_maj is None or write_date > derniere_maj):
+                derniere_maj = write_date
+
         return success_response({
             'salle_id': salle_id,
             'periode': {
@@ -143,7 +182,8 @@ class SalleController(http.Controller):
                 'date_fin': date_fin.isoformat()
             },
             'horaires_ouverture': disponibilites,
-            'creneaux_occupes': creneaux_occupes
+            'creneaux_occupes': creneaux_occupes,
+            'derniere_maj': derniere_maj.isoformat() if derniere_maj else None,
         })
 
     @http.route('/api/v1/salles/<int:salle_id>/check-disponibilite', type='http', auth='none', methods=['POST'], csrf=False, cors='*')
@@ -176,8 +216,15 @@ class SalleController(http.Controller):
         if not salle.exists() or not salle.active:
             return error_response('Salle non trouvée', 404)
 
-        Reservation = request.env['rossignol.reservation'].sudo()
-        disponible = Reservation.check_disponibilite(salle_id, date_debut, date_fin)
+        if date_debut.tzinfo is not None:
+            date_debut = date_debut.replace(tzinfo=None)
+        if date_fin.tzinfo is not None:
+            date_fin = date_fin.replace(tzinfo=None)
+
+        session_id = data.get('session_id')
+        disponible = CreneauxHold.is_available(
+            request.env, salle_id, date_debut, date_fin, exclude_session_id=session_id
+        )
 
         # Vérifier les fermetures exceptionnelles
         if disponible:
@@ -210,6 +257,62 @@ class SalleController(http.Controller):
                 'duree_heures': duree,
                 'montant_total': montant
             }
+        })
+
+    @http.route('/api/v1/salles/<int:salle_id>/hold', type='http', auth='none', methods=['POST', 'DELETE'], csrf=False, cors='*')
+    @handle_exceptions
+    def manage_creneau_hold(self, salle_id):
+        """
+        Verrou temporaire d'un créneau (anti concurrence).
+        POST body: { session_id, date_debut, date_fin }
+        DELETE body: { session_id }
+        """
+        Salle = request.env['rossignol.salle'].sudo()
+        salle = Salle.browse(salle_id)
+        if not salle.exists() or not salle.active:
+            return error_response('Salle non trouvée', 404)
+
+        if request.httprequest.method == 'DELETE':
+            try:
+                data = json.loads(request.httprequest.data.decode('utf-8') or '{}')
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                data = {}
+            session_id = data.get('session_id')
+            if session_id:
+                CreneauxHold.release(salle_id, session_id)
+            return success_response(message='Verrou libéré')
+
+        try:
+            data = json.loads(request.httprequest.data.decode('utf-8'))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return error_response('Corps de requête JSON invalide', 400)
+
+        session_id = data.get('session_id')
+        date_debut_str = data.get('date_debut')
+        date_fin_str = data.get('date_fin')
+        if not session_id or not date_debut_str or not date_fin_str:
+            return error_response('session_id, date_debut et date_fin sont requis', 400)
+
+        try:
+            date_debut = datetime.fromisoformat(date_debut_str.replace('Z', '+00:00'))
+            date_fin = datetime.fromisoformat(date_fin_str.replace('Z', '+00:00'))
+            if date_debut.tzinfo is not None:
+                date_debut = date_debut.replace(tzinfo=None)
+            if date_fin.tzinfo is not None:
+                date_fin = date_fin.replace(tzinfo=None)
+        except ValueError:
+            return error_response('Format de date invalide (ISO 8601)', 400)
+
+        ok, message = CreneauxHold.acquire(
+            request.env, salle_id, session_id, date_debut, date_fin
+        )
+        if not ok:
+            return error_response(message, 409, 'CONFLICT')
+
+        return success_response({
+            'held': True,
+            'expires_in_seconds': HOLD_TTL_SECONDS,
+            'message': message,
         })
 
     # Routes Admin

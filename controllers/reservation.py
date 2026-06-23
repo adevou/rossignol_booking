@@ -3,7 +3,9 @@ import json
 from datetime import datetime, timedelta
 from odoo import http
 from odoo.http import request
+from odoo.exceptions import ValidationError
 from .main import success_response, error_response, handle_exceptions, jwt_required
+from odoo.addons.rossignol_booking.models.creneaux_hold import CreneauxHold
 
 
 class ReservationController(http.Controller):
@@ -41,6 +43,18 @@ class ReservationController(http.Controller):
         if client_missing:
             return error_response(f'Informations client manquantes: {", ".join(client_missing)}', 400)
 
+        # Vérification OTP (sedana_baileys) si activée
+        if 'sedana.otp.verification' in request.env:
+            Otp = request.env['sedana.otp.verification'].sudo()
+            if Otp.is_otp_required():
+                verification_token = data.get('verification_token')
+                if not Otp.verify_booking_token(verification_token, client_data.get('telephone')):
+                    return error_response(
+                        'Vérification téléphone requise. Validez le code OTP avant de réserver.',
+                        401,
+                        'VERIFICATION_REQUIRED',
+                    )
+
         # Parser les dates (convertir en datetime naïve pour Odoo)
         try:
             date_debut = datetime.fromisoformat(data['date_debut'].replace('Z', '+00:00'))
@@ -67,10 +81,15 @@ class ReservationController(http.Controller):
                 400
             )
 
-        # Vérifier la disponibilité
+        session_id = data.get('session_id')
+
+        # Vérifier la disponibilité (réservations + verrous concurrents)
+        if not CreneauxHold.is_available(
+            request.env, salle.id, date_debut, date_fin, exclude_session_id=session_id
+        ):
+            return error_response('Ce créneau n\'est plus disponible', 409, 'CONFLICT')
+
         Reservation = request.env['rossignol.reservation'].sudo()
-        if not Reservation.check_disponibilite(salle.id, date_debut, date_fin):
-            return error_response('Ce créneau n\'est plus disponible', 409)
 
         # Créer ou récupérer le client
         Client = request.env['rossignol.client'].sudo()
@@ -89,19 +108,29 @@ class ReservationController(http.Controller):
             if not circonstance.exists() or not circonstance.active:
                 circonstance_id = False
 
-        # Créer la réservation
-        reservation = Reservation.create({
-            'salle_id': salle.id,
-            'client_id': client.id,
-            'date_debut': date_debut,
-            'date_fin': date_fin,
-            'nb_personnes': nb_personnes,
-            'circonstance_id': circonstance_id or False,
-            'demande_particuliere': data.get('demande_particuliere', ''),
-            'state': 'pending',
-        })
+        # Créer la réservation (contrainte DB = filet anti race condition)
+        try:
+            reservation = Reservation.create({
+                'salle_id': salle.id,
+                'client_id': client.id,
+                'date_debut': date_debut,
+                'date_fin': date_fin,
+                'nb_personnes': nb_personnes,
+                'circonstance_id': circonstance_id or False,
+                'demande_particuliere': data.get('demande_particuliere', ''),
+                'state': 'pending',
+            })
+        except ValidationError as exc:
+            if session_id:
+                CreneauxHold.release(salle.id, session_id)
+            if 'disponible' in str(exc).lower() or 'conflit' in str(exc).lower():
+                return error_response('Ce créneau n\'est plus disponible', 409, 'CONFLICT')
+            raise
 
-        # TODO: Envoyer notification email/SMS
+        if session_id:
+            CreneauxHold.release(salle.id, session_id)
+
+        request.env['rossignol.seed.messages'].sudo().notify_reservation_created(reservation)
 
         return success_response({
             'reservation': reservation.to_dict(),
@@ -151,6 +180,7 @@ class ReservationController(http.Controller):
             'date_annulation': now,
             'motif_annulation': data.get('motif', 'Annulation par le client')
         })
+        request.env['rossignol.seed.messages'].sudo().notify_reservation_cancelled(reservation)
 
         return success_response({
             'reservation': reservation.to_dict(),

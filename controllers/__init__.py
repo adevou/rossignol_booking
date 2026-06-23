@@ -4,3 +4,4 @@ from . import auth
 from . import salle
 from . import reservation
 from . import client
+from . import ws

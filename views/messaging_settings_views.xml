@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_rossignol_messaging_settings_form" model="ir.ui.view">
+        <field name="name">rossignol.messaging.settings.form</field>
+        <field name="model">rossignol.messaging.settings</field>
+        <field name="arch" type="xml">
+            <form string="SEED Messages">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>SEED Messages</h1>
+                        <p class="text-muted">
+                            SMS et emails transactionnels via
+                            <a href="https://messages.seed.tg/developers/endpoints" target="_blank">messages.seed.tg</a>
+                        </p>
+                    </div>
+                    <group>
+                        <group string="Activation">
+                            <field name="enabled"/>
+                            <field name="enable_sms"/>
+                            <field name="enable_email"/>
+                        </group>
+                        <group string="API">
+                            <field name="api_url" placeholder="https://api-messages.seed.tg"/>
+                            <field name="api_key" widget="password"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="SMS">
+                            <field name="sms_sender"/>
+                            <field name="country"/>
+                        </group>
+                        <group string="Email">
+                            <field name="email_from" placeholder="noreply@rossignol-karaoke.com"/>
+                            <field name="admin_email" placeholder="lerossignolkaraoke@gmail.com"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_save" string="Enregistrer" type="object" class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_rossignol_messaging_settings" model="ir.actions.act_window">
+        <field name="name">SEED Messages</field>
+        <field name="res_model">rossignol.messaging.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

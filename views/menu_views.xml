@@ -67,4 +67,10 @@
               parent="menu_rossignol_configuration"
               action="action_rossignol_fermeture"
               sequence="40"/>
+
+    <menuitem id="menu_rossignol_messaging_settings"
+              name="SEED Messages (SMS &amp; Email)"
+              parent="menu_rossignol_configuration"
+              action="action_rossignol_messaging_settings"
+              sequence="50"/>
 </odoo>

@@ -18,7 +18,7 @@ class Salle(models.Model):
 
     description = fields.Html(string='Description')
     image_ids = fields.One2many('rossignol.salle.image', 'salle_id', string='Photos')
-    image_principale = fields.Binary(string='Image principale', attachment=True)
+    image_principale = fields.Binary(string='Image principale', attachment=False)
 
     equipement_ids = fields.One2many('rossignol.equipement', 'salle_id', string='Équipements')
     disponibilite_ids = fields.One2many('rossignol.disponibilite', 'salle_id', string='Disponibilités')
@@ -55,10 +55,19 @@ class Salle(models.Model):
             if salle.tarif_horaire <= 0:
                 raise ValidationError("Le tarif horaire doit être supérieur à 0.")
 
-    def to_dict(self):
+    @api.model
+    def _binary_to_base64(self, value):
+        """Convertir un champ Binary Odoo en chaîne base64 pour l'API."""
+        if not value:
+            return None
+        if isinstance(value, bytes):
+            return value.decode('ascii')
+        return value
+
+    def to_dict(self, include_images=True):
         """Convertir en dictionnaire pour l'API"""
         self.ensure_one()
-        return {
+        data = {
             'id': self.id,
             'name': self.name,
             'capacite_min': self.capacite_min,
@@ -72,15 +81,19 @@ class Salle(models.Model):
                     'icon': eq.type_id.icon or ''
                 } for eq in self.equipement_ids
             ],
-            'image_principale': self.image_principale.decode() if self.image_principale else None,
-            'images': [
+            'image_principale': self._binary_to_base64(self.image_principale),
+            'image_mimetype': 'image/jpeg' if self.image_principale else None,
+        }
+        if include_images:
+            data['images'] = [
                 {
                     'id': img.id,
-                    'image': img.image.decode() if img.image else None,
+                    'image': self._binary_to_base64(img.image),
+                    'mimetype': 'image/jpeg' if img.image else None,
                     'description': img.description or ''
                 } for img in self.image_ids
             ]
-        }
+        return data
 
 
 class SalleImage(models.Model):
@@ -89,6 +102,6 @@ class SalleImage(models.Model):
     _order = 'sequence'
 
     salle_id = fields.Many2one('rossignol.salle', string='Salle', required=True, ondelete='cascade')
-    image = fields.Binary(string='Image', required=True, attachment=True)
+    image = fields.Binary(string='Image', required=True, attachment=False)
     description = fields.Char(string='Description')
     sequence = fields.Integer(string='Séquence', default=10)

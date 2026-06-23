@@ -18,3 +18,4 @@ access_rossignol_fermeture_manager,rossignol.fermeture.manager,model_rossignol_f
 access_rossignol_reservation_user,rossignol.reservation.user,model_rossignol_reservation,group_rossignol_user,1,1,1,0
 access_rossignol_reservation_manager,rossignol.reservation.manager,model_rossignol_reservation,group_rossignol_manager,1,1,1,1
 access_rossignol_jwt_token_manager,rossignol.jwt.token.manager,model_rossignol_jwt_token,group_rossignol_manager,1,1,1,1
+access_rossignol_messaging_settings_manager,rossignol.messaging.settings.manager,model_rossignol_messaging_settings,group_rossignol_manager,1,1,1,1
